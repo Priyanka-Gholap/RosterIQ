@@ -1,0 +1,528 @@
+// RosterIQ Prisma Schema — Phase 2 Database Architecture & Business Data Model
+// Configured for Supabase PostgreSQL with Prisma 7 (connection strings in prisma7.config.ts & lib/prisma.ts).
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================================
+// ENUMS
+// =============================================================================
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+}
+
+enum StaffingMode {
+  DEDICATED // ~80% single-resource brands managed by one dedicated employee
+  SHARED    // Multi-employee brands (2-3 employees) or shared multi-resource processes
+}
+
+enum AssignmentRole {
+  PRIMARY
+  SECONDARY
+  BACKUP
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum HolidayScope {
+  COMPANY_WIDE
+  BRAND
+  BRAND_PROCESS
+}
+
+enum WeeklyOffPatternType {
+  FIXED
+  ALTERNATE
+  ROTATIONAL
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  EARNED
+  UNPAID
+  COMP_OFF
+  BEREAVEMENT
+  OTHER
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum CompOffStatus {
+  PENDING_APPROVAL
+  AVAILABLE
+  USED
+  EXPIRED
+  REJECTED
+}
+
+enum RosterStatus {
+  DRAFT
+  UNDER_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum RosterEntryStatus {
+  SCHEDULED
+  WEEKLY_OFF
+  HOLIDAY
+  LEAVE
+  COMP_OFF
+  CANCELLED
+}
+
+enum RosterChangeType {
+  ROSTER_CREATED
+  ENTRY_ADDED
+  ENTRY_UPDATED
+  ENTRY_REMOVED
+  STATUS_CHANGED
+  PUBLISHED
+  ARCHIVED
+  OVERRIDE_APPLIED
+}
+
+// =============================================================================
+// CORE WORKFORCE & ORGANIZATION MODELS
+// =============================================================================
+
+model Employee {
+  id                  String         @id @default(cuid())
+  employeeCode        String         @unique
+  name                String
+  email               String         @unique
+  isActive            Boolean        @default(true)
+  designation         String
+  employmentType      EmploymentType @default(FULL_TIME)
+  joiningDate         DateTime?      @db.Date
+  exitDate            DateTime?      @db.Date
+  timezone            String         @default("UTC")
+  weeklyCapacityHours Decimal        @default(40.00) @db.Decimal(5, 2)
+  notes               String?
+
+  // Pod membership (many employees can belong to a pod)
+  podId String?
+  pod   Pod?    @relation("PodMembers", fields: [podId], references: [id], onDelete: SetNull)
+
+  // Pods led by this employee
+  ledPods Pod[] @relation("PodLead")
+
+  // Assignments, availability, and scheduling records
+  assignments       EmployeeAssignment[]
+  weeklyOffPatterns WeeklyOffPattern[]
+  leaveRequests     LeaveRequest[]       @relation("EmployeeLeaves")
+  reviewedLeaves    LeaveRequest[]       @relation("LeaveReviewer")
+  compOffs          CompOff[]            @relation("EmployeeCompOffs")
+  approvedCompOffs  CompOff[]            @relation("CompOffApprover")
+  rosterEntries     RosterEntry[]
+  createdRosters    Roster[]             @relation("RosterCreator")
+  approvedRosters   Roster[]             @relation("RosterApprover")
+  publishedRosters  Roster[]             @relation("RosterPublisher")
+  rosterChangeLogs  RosterChangeLog[]    @relation("ChangeActor")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([podId])
+  @@index([name])
+}
+
+model Brand {
+  id          String  @id @default(cuid())
+  code        String? @unique
+  name        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  brandProcesses BrandProcess[]
+  holidays       Holiday[]
+  rosterEntries  RosterEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+model Process {
+  id          String  @id @default(cuid())
+  code        String? @unique
+  name        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  brandProcesses BrandProcess[]
+  rosterEntries  RosterEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+model Pod {
+  id          String  @id @default(cuid())
+  code        String? @unique
+  name        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  leadId  String?
+  lead    Employee?  @relation("PodLead", fields: [leadId], references: [id], onDelete: SetNull)
+  members Employee[] @relation("PodMembers")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([leadId])
+}
+
+// =============================================================================
+// BRAND-PROCESS CONFIGURATION & EMPLOYEE ASSIGNMENTS
+// =============================================================================
+
+model BrandProcess {
+  id               String       @id @default(cuid())
+  brandId          String
+  processId        String
+  isActive         Boolean      @default(true)
+  staffingMode     StaffingMode @default(DEDICATED)
+  timezone         String       @default("UTC")
+  minHeadcount     Int          @default(1)
+  maxHeadcount     Int?
+  notes            String?
+
+  brand   Brand   @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  process Process @relation(fields: [processId], references: [id], onDelete: Restrict)
+
+  workingRules  WorkingRule[]
+  holidays      Holiday[]
+  assignments   EmployeeAssignment[]
+  rosters       Roster[]
+  rosterEntries RosterEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([brandId, processId])
+  @@index([brandId, isActive])
+  @@index([processId, isActive])
+}
+
+model EmployeeAssignment {
+  id                   String           @id @default(cuid())
+  employeeId           String
+  brandProcessId       String
+  role                 AssignmentRole   @default(PRIMARY)
+  status               AssignmentStatus @default(ACTIVE)
+  allocationPercentage Int              @default(100)
+  effectiveFrom        DateTime         @db.Date
+  effectiveTo          DateTime?        @db.Date
+  notes                String?
+
+  // Intentionally no unique constraint on employeeId or brandProcessId alone,
+  // allowing shared brand/process coverage and multi-brand employee allocation.
+  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  brandProcess BrandProcess @relation(fields: [brandProcessId], references: [id], onDelete: Restrict)
+
+  rosterEntries RosterEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, status])
+  @@index([brandProcessId, status])
+  @@index([employeeId, brandProcessId, status])
+  @@index([effectiveFrom, effectiveTo])
+}
+
+// =============================================================================
+// OPERATING CALENDARS, WORKING RULES & HOLIDAYS
+// =============================================================================
+
+model WorkingRule {
+  id                       String    @id @default(cuid())
+  brandProcessId           String
+  name                     String?
+  isActive                 Boolean   @default(true)
+  effectiveFrom            DateTime  @db.Date
+  effectiveTo              DateTime? @db.Date
+  workStartTime            DateTime  @db.Time(0)
+  workEndTime              DateTime  @db.Time(0)
+  crossesMidnight          Boolean   @default(false)
+  dailyWorkingHours        Decimal   @default(8.00) @db.Decimal(4, 2)
+  minStaffing              Int       @default(1)
+  maxStaffing              Int?
+  operatesOnSundays        Boolean   @default(false)
+  operatesOnPublicHolidays Boolean   @default(false)
+  maxConsecutiveWorkDays   Int       @default(6)
+  minRestHoursBetweenShift Int       @default(11)
+  notes                    String?
+
+  brandProcess  BrandProcess              @relation(fields: [brandProcessId], references: [id], onDelete: Cascade)
+  operatingDays WorkingRuleOperatingDay[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([brandProcessId, isActive])
+  @@index([effectiveFrom, effectiveTo])
+}
+
+model WorkingRuleOperatingDay {
+  id                    String    @id @default(cuid())
+  workingRuleId         String
+  dayOfWeek             DayOfWeek
+  isOperating           Boolean   @default(true)
+  minStaffingOverride   Int?
+  workStartTimeOverride DateTime? @db.Time(0)
+  workEndTimeOverride   DateTime? @db.Time(0)
+
+  workingRule WorkingRule @relation(fields: [workingRuleId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workingRuleId, dayOfWeek])
+}
+
+model Holiday {
+  id             String       @id @default(cuid())
+  name           String
+  date           DateTime     @db.Date
+  scope          HolidayScope @default(COMPANY_WIDE)
+  brandId        String?
+  brandProcessId String?
+  isMandatoryOff Boolean      @default(true)
+  description    String?
+
+  brand        Brand?        @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  brandProcess BrandProcess? @relation(fields: [brandProcessId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date, scope])
+  @@index([brandId, date])
+  @@index([brandProcessId, date])
+}
+
+// =============================================================================
+// EMPLOYEE AVAILABILITY, WEEKLY OFFS, LEAVES & COMP-OFFS
+// =============================================================================
+
+model WeeklyOffPattern {
+  id            String               @id @default(cuid())
+  employeeId    String
+  patternName   String?
+  patternType   WeeklyOffPatternType @default(FIXED)
+  cycleWeeks    Int                  @default(1)
+  effectiveFrom DateTime             @db.Date
+  effectiveTo   DateTime?            @db.Date
+  isActive      Boolean              @default(true)
+  notes         String?
+
+  employee Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  offDays  WeeklyOffPatternDay[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, isActive])
+  @@index([effectiveFrom, effectiveTo])
+}
+
+model WeeklyOffPatternDay {
+  id                String    @id @default(cuid())
+  patternId         String
+  weekNumberInCycle Int       @default(1)
+  dayOfWeek         DayOfWeek
+  isFullDay         Boolean   @default(true)
+
+  pattern WeeklyOffPattern @relation(fields: [patternId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([patternId, weekNumberInCycle, dayOfWeek])
+}
+
+model LeaveRequest {
+  id           String        @id @default(cuid())
+  employeeId   String
+  leaveType    LeaveType
+  status       RequestStatus @default(PENDING)
+  startDate    DateTime      @db.Date
+  endDate      DateTime      @db.Date
+  isHalfDay    Boolean       @default(false)
+  totalDays    Decimal       @db.Decimal(4, 1)
+  reason       String
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNotes  String?
+
+  employee   Employee  @relation("EmployeeLeaves", fields: [employeeId], references: [id], onDelete: Restrict)
+  reviewedBy Employee? @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  compOff    CompOff?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, status])
+  @@index([employeeId, startDate, endDate])
+  @@index([status])
+}
+
+model CompOff {
+  id                 String        @id @default(cuid())
+  employeeId         String
+  earnedDate         DateTime      @db.Date
+  availableFrom      DateTime      @db.Date
+  expiresAt          DateTime?     @db.Date
+  status             CompOffStatus @default(PENDING_APPROVAL)
+  earnedReason       String?
+  approvedById       String?
+  approvedAt         DateTime?
+  approvalNotes      String?
+  usedDate           DateTime?     @db.Date
+  usedLeaveRequestId String?       @unique
+
+  employee         Employee      @relation("EmployeeCompOffs", fields: [employeeId], references: [id], onDelete: Restrict)
+  approvedBy       Employee?     @relation("CompOffApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  usedLeaveRequest LeaveRequest? @relation(fields: [usedLeaveRequestId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, status])
+  @@index([earnedDate])
+  @@index([availableFrom, expiresAt])
+}
+
+// =============================================================================
+// MONTHLY ROSTERS, ENTRIES & AUDIT TRAIL
+// =============================================================================
+
+model Roster {
+  id            String       @id @default(cuid())
+  month         Int
+  year          Int
+  version       Int          @default(1)
+  scopeBrandProcessId String?
+  title         String?
+  status        RosterStatus @default(DRAFT)
+  createdById   String?
+  approvedById  String?
+  approvedAt    DateTime?
+  publishedById String?
+  publishedAt   DateTime?
+  notes         String?
+
+  createdBy   Employee?         @relation("RosterCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy  Employee?         @relation("RosterApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  publishedBy Employee?         @relation("RosterPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  scopeBrandProcess BrandProcess? @relation(fields: [scopeBrandProcessId], references: [id], onDelete: SetNull)
+  entries     RosterEntry[]
+  changeLogs  RosterChangeLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([year, month, version])
+  @@index([year, month, status])
+  @@index([scopeBrandProcessId, year, month, status])
+}
+
+model RosterEntry {
+  id             String            @id @default(cuid())
+  rosterId       String
+  employeeId     String
+  brandId        String
+  processId      String
+  brandProcessId String?
+  assignmentId   String?
+  shiftDate      DateTime          @db.Date
+  shiftStart     DateTime
+  shiftEnd       DateTime
+  entryStatus    RosterEntryStatus @default(SCHEDULED)
+  isOverride     Boolean           @default(false)
+  notes          String?
+
+  // Historical snapshots preserve readable context if master records change later
+  employeeNameSnapshot String?
+  brandNameSnapshot    String?
+  processNameSnapshot  String?
+
+  // Restrict deletion on core entities to preserve historical roster audit integrity
+  roster       Roster              @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  employee     Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  brand        Brand               @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  process      Process             @relation(fields: [processId], references: [id], onDelete: Restrict)
+  brandProcess BrandProcess?       @relation(fields: [brandProcessId], references: [id], onDelete: SetNull)
+  assignment   EmployeeAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  changeLogs   RosterChangeLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Supports multiple assignments per employee/day while optimizing overlap queries
+  @@index([rosterId, shiftDate])
+  @@index([rosterId, employeeId, shiftDate])
+  @@index([rosterId, brandId, processId, shiftDate])
+  @@index([employeeId, shiftStart, shiftEnd])
+  @@index([brandProcessId, shiftDate])
+}
+
+model RosterChangeLog {
+  id            String           @id @default(cuid())
+  rosterId      String
+  rosterEntryId String?
+  actorId       String?
+  actorName     String?
+  changeType    RosterChangeType
+  fieldChanged  String?
+  previousValue Json?
+  updatedValue  Json?
+  reason        String
+  changedAt     DateTime         @default(now())
+
+  roster      Roster       @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  rosterEntry RosterEntry? @relation(fields: [rosterEntryId], references: [id], onDelete: SetNull)
+  actor       Employee?    @relation("ChangeActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([rosterId, changedAt])
+  @@index([rosterEntryId])
+  @@index([actorId])
+}
