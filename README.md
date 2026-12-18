@@ -1,148 +1,348 @@
 # RosterIQ — Smart Roster Management System
 
-RosterIQ is a deterministic workforce scheduling, multi-brand allocation, conflict-detection, and operational governance platform built for organizations managing multiple **brands**, **processes**, **employees**, and **pods**.
+**A deterministic workforce scheduling and roster management platform built for multi-brand operations teams.**
+
+RosterIQ helps operations managers manage employees, brands, processes, operational pods, working rules, employee availability and monthly rosters through a centralized platform.
+
+It focuses on reliable scheduling, accurate coverage, conflict detection and controlled roster management.
+
+## Live Application
+
+**Live Website:** https://roster-iq-two.vercel.app/
+
+**GitHub Repository:** https://github.com/Priyanka-Gholap/RosterIQ
 
 ---
 
-## Technology Stack
+## 1. Problem Statement
 
-- **Framework:** Next.js 16 (App Router) with React 19 & TypeScript
-- **Styling & UI:** Tailwind CSS v4 + shadcn/ui (Radix primitives & Lucide icons)
-- **Database:** PostgreSQL / Supabase
-- **ORM:** Prisma 7 (`prisma7.config.ts` + `@prisma/adapter-pg` + `pg`)
-- **Scheduling Engine:** Custom deterministic TypeScript engine (`lib/roster-engine.ts`)
-- **Exports:** RFC 4180 CSV (`lib/csv.ts`) & Multi-sheet Excel `.xlsx` via `exceljs` (`lib/excel.ts`)
-- **Deployment Target:** Vercel (Next.js App Router) + Supabase (PostgreSQL)
+Operations teams managing multiple brands and processes face challenges when preparing monthly employee rosters.
+
+Different brands have different operating calendars, staffing requirements, weekly offs, holidays and employee availability constraints.
+
+Manual scheduling can result in:
+- Insufficient brand or process coverage.
+- Employees being assigned to overlapping shifts.
+- Weekly-off and leave conflicts.
+- Uneven workload distribution.
+- Scheduling gaps when employees become unavailable.
+
+RosterIQ addresses these challenges through deterministic roster generation, automated validation, availability impact analysis and backup recommendations.
+
+## 2. Key Features
+
+### Workforce Management
+- Employee management.
+- Brand and process management.
+- Operational pod management and pod leads.
+- Employee-to-brand and process assignments.
+- Dedicated and shared resource allocation.
+
+### Working Rules and Availability
+- Configurable brand-process operating calendars.
+- 365-day operational support.
+- Sunday and public holiday configurations.
+- Employee weekly-off patterns.
+- Planned leave management.
+- Comp-Off credit management.
+- Minimum staffing requirements.
+
+### Monthly Roster Generation
+- Deterministic monthly roster generation.
+- Organization-wide roster generation.
+- Cross-brand resource coordination.
+- Employee availability validation.
+- Weekly capacity and shift-rest constraints.
+- Workload and undesirable-shift fairness balancing.
+
+### Conflict Detection
+- Automatic conflict detection and classification.
+- Coverage gap identification.
+- Employee overlap detection.
+- Leave and weekly-off conflict detection.
+- Missing working-rule identification.
+- Root-cause grouping.
+- Validation before roster publication.
+
+### Roster Management
+- Company-wide roster matrix.
+- Brand-wise schedules.
+- Process-wise schedules.
+- Pod-wise schedules.
+- Employee-wise schedules.
+- Manual roster editing.
+- Before-and-after audit history.
+- Draft, review, publish and archive workflow.
+
+### Change Management
+- Employee availability impact analysis.
+- Backup employee recommendations.
+- Controlled roster regeneration.
+- Preview of added, preserved and cancelled shifts.
+- Protection of manual overrides.
+- Non-destructive What-If Simulator.
+
+### Reports and Exports
+- Monthly coverage reports.
+- Employee workload reports.
+- Conflict reports.
+- Brand and process reports.
+- CSV exports.
+- Multi-sheet Excel exports.
+- Dashboard charts and operational summaries.
 
 ---
 
-## Key Capabilities
+## 3. Technology Stack
 
-- **Organization & Workforce Management:** Full CRUD and lifecycle management for Employees, Brands, Processes, Pods (with Pod Leads), Brand–Process scopes (`DEDICATED` vs `SHARED`), and effective-dated Employee Assignments with `<= 100%` overlapping allocation enforcement.
-- **Working Rules & 365-Day Calendars:** Effective-dated operating calendars per Brand–Process (**all 22/22 active scopes configured**) with weekday-specific operating flags, start/end overrides, staffing overrides, overnight shift support, IANA timezone resolution, Sunday/holiday policies, max consecutive workdays, and minimum rest hours between shifts. Explicitly distinguishes missing Working Rules (`CONFIGURATION_MISSING`, `N/A` coverage) from non-operating/closed days.
-- **Availability Governance:** Fixed, alternate, and rotational Employee Weekly Off patterns; Company-wide, Brand, and Brand–Process Holidays; Leave requests (including half-day handling); and Comp-Off credit earning, approval, expiry, and usage linkage.
-- **Deterministic Monthly & Organization-Wide Scheduling:** Reproducible schedule generation respecting mandatory constraints first, cross-brand/process weekly capacity and allocation percentages, overnight rest windows, and fairness balancing for total shifts and undesirable (weekend/holiday/overnight) shifts.
-- **Conflict Detection & Root-Cause Grouping:** 23 conflict classifications across 6 categories (`Configuration`, `Staffing & Coverage`, `Capacity & Allocation`, `Shift Timing & Rest`, `Availability & Leave`, `Assignment & Eligibility`), automatic revalidation on every manual edit, root-cause grouping in the Conflict Center, and strict blocking of publishing when critical conflicts exist.
-- **Multi-View Roster Workspace & Editing:** Organization matrix, Monthly Calendar with day-by-day navigation, By Pod, By Brand, By Process, By Employee, and Drafts & Editor (manual date/time edits, reassignment, shift addition/cancellation, and searchable before/after audit history).
-- **Phase 7 Change Management:**
-  - **Availability Impact Analysis:** Non-destructive before/after analysis identifying affected brands, processes, employees, broken saved shifts, and coverage gaps.
-  - **Backup Employee Suggestions:** Ranked replacement candidates scored by role, capacity headroom, workload fairness, and constraint eligibility with explicit eligibility/blocking explanations.
-  - **Controlled Roster Regeneration:** Preview diff (preserved vs added vs cancelled shifts, manual override protection) requiring explicit confirmation (`confirmRegeneration: true`) before applying, recording every change in `RosterChangeLog`.
-  - **Review & Approval Workflow:** Draft -> Under Review -> Reviewer Approval / Return to Draft -> Published -> Archived governance with audit logging (see Known Limitations regarding RBAC authentication).
-- **Reports, Charts & Exports:** Dashboard coverage/workload/conflict charts, Monthly Coverage, Employee Workload, Conflict, and Brand & Process reports with synchronized `.csv` and `.xlsx` exports.
-- **What-If Simulator:** Non-destructive in-memory simulation for employee unavailability, leave spikes, assignment changes, and staffing requirement changes.
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 16, React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS v4 |
+| UI Components | shadcn/ui, Radix UI, Lucide |
+| Database | PostgreSQL / Supabase |
+| ORM | Prisma 7 |
+| Scheduling Engine | Custom deterministic TypeScript engine |
+| CSV Export | RFC 4180 CSV |
+| Excel Export | ExcelJS |
+| Hosting | Vercel |
 
 ---
 
-## Project Architecture
+## 4. System Architecture
+
+RosterIQ follows a layered architecture.
+
+1. **Presentation Layer:** Next.js pages, reusable UI components and domain-specific workspaces.
+2. **API Layer:** REST API route handlers for workforce management, scheduling, validation, reports and change management.
+3. **Service Layer:** Transactional services responsible for database operations, business rules and audit logging.
+4. **Scheduling Engine:** Deterministic TypeScript logic for roster generation, candidate evaluation, conflict detection and coverage analysis.
+5. **Database Layer:** PostgreSQL relational database managed through Prisma ORM.
+
+### Project Structure
 
 ```text
+RosterIQ/
 ├── app/
-│   ├── api/                 # RESTful Route Handlers (management, governance, rosters, change-management, reports/export, simulator, dashboard)
-│   └── ...                  # App Router pages (/, /employees, /brands, /processes, /pods, /assignments, /working-rules, /weekly-offs, /leaves, /rosters, /conflicts, /simulator, /reports)
-├── components/              # Shared UI primitives (shadcn/ui), AppShell, feedback banners & dialogs
-├── features/                # Domain-grouped client workspaces (rosters, working-rules, conflicts, simulator, reports, dashboard, etc.)
+│   ├── api/
+│   └── ... application pages
+├── components/
+├── features/
 ├── lib/
-│   ├── roster-engine.ts     # Core deterministic scheduling, fairness, candidate evaluation, and conflict engine
-│   ├── roster-analytics.ts  # Cross-scope operational snapshot & root-cause conflict grouping
-│   ├── backup-suggestions.ts# Ranked backup candidate evaluation & scoring
-│   ├── reports.ts           # Report builders & CSV serializers
-│   ├── excel.ts             # Multi-sheet .xlsx workbook generators (exceljs)
-│   ├── csv.ts               # Formula-injection-safe RFC 4180 CSV serializer
-│   ├── roster-lifecycle.ts  # Draft/Review/Publish/Archive state guards
-│   ├── prisma.ts            # Prisma 7 @prisma/adapter-pg singleton
-│   └── validators/          # Input & domain payload validators
-├── services/                # Transactional PostgreSQL orchestration & audit logging
+│   ├── roster-engine.ts
+│   ├── roster-analytics.ts
+│   ├── backup-suggestions.ts
+│   ├── reports.ts
+│   ├── excel.ts
+│   ├── csv.ts
+│   ├── roster-lifecycle.ts
+│   └── prisma.ts
+├── services/
 ├── prisma/
-│   ├── schema.prisma        # PostgreSQL relational schema (14 models, 11 enums)
-│   ├── migrations/          # Versioned SQL migrations
-│   └── seed.ts              # Idempotent reference dataset seed
-├── tests/                   # Isolated Node test suites (node:test via tsx)
-├── prisma7.config.ts        # Prisma 7 CLI config (uses DIRECT_URL for migrations)
-└── SUBMISSION.md            # Assessment technical overview, algorithms & 3–5 min demo script
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts
+├── tests/
+├── public/
+├── prisma7.config.ts
+├── postcss.config.mjs
+├── README.md
+└── SUBMISSION.md
 ```
 
 ---
 
-## DataStraw Assessment Questions & Design Answers
+## 5. Database Design
 
-### 1. System Architecture
-RosterIQ separates concerns across four layers:
-- **Presentation (`app/`, `features/`, `components/`):** Next.js 16 App Router pages load initial state via client/API workspaces (`AppShell`, domain workspaces for Rosters, Working Rules, Conflicts, Simulator, Reports, and Dashboard) with URL-synced views, error/loading/empty states, and confirmation dialogs.
-- **API Route Handlers (`app/api/**`):** Thin REST endpoints validate payloads, invoke domain services, and return uniform HTTP status codes and `fieldErrors` via `ServiceError`.
-- **Transactional Domain Services (`services/*.service.ts`):** Orchestrate PostgreSQL reads/writes inside Prisma transactions, enforce cross-entity business invariants, prevent silent mutation on GET requests, and write `RosterChangeLog` before/after audit records.
-- **Pure Scheduling & Analytics Engine (`lib/roster-engine.ts`, `lib/roster-analytics.ts`, `lib/backup-suggestions.ts`, `lib/reports.ts`, `lib/excel.ts`):** Stateless TypeScript logic that computes day contexts, deterministic rosters, conflict lists, impact diffs, backup rankings, and synchronized CSV/Excel reports without side effects.
+The database uses relational models to maintain operational consistency.
 
-### 2. Database Relationships
-Defined in `prisma/schema.prisma` (14 models, 11 enums) with `onDelete: Restrict` protecting historical audit references:
-- **Organization Hierarchy:** `Pod` 1 ↔ N `Employee` (`members`), plus `lead` (`Employee` 1 ↔ N `Pod`).
-- **Operational Scopes:** `Brand` 1 ↔ N `BrandProcess` and `Process` 1 ↔ N `BrandProcess` with `@@unique([brandId, processId])`, capturing `staffingMode` (`DEDICATED` vs `SHARED`), `timezone`, `minHeadcount`, and `maxHeadcount`.
-- **Staffing Assignments:** `EmployeeAssignment` links `Employee` ↔ `BrandProcess` with `role` (`PRIMARY`, `SECONDARY`, `BACKUP`), `status` (`ACTIVE`, `PAUSED`, `ENDED`), `allocationPercentage` (1–100%), and `effectiveFrom`/`effectiveTo`.
-- **Calendars & Governance:** `WorkingRule` belongs to `BrandProcess` and owns 7 `WorkingRuleOperatingDay` rows (`MONDAY`–`SUNDAY`). `Holiday` scopes to `COMPANY_WIDE`, `BRAND`, or `BRAND_PROCESS`. `WeeklyOffPattern` belongs to `Employee` and owns `WeeklyOffPatternDay` cycle entries. `LeaveRequest` belongs to `Employee` and optionally links 1:1 to a `CompOff` credit (`usedLeaveRequestId`).
-- **Rosters & Audit:** `Roster` versions `(year, month, version)` per `scopeBrandProcessId` through `DRAFT -> UNDER_REVIEW -> PUBLISHED -> ARCHIVED`. `RosterEntry` stores scheduled shifts and markers (`WEEKLY_OFF`, `HOLIDAY`, `LEAVE`, `COMP_OFF`, `CANCELLED`) with `isOverride` and historical name snapshots. `RosterChangeLog` tracks `actorId`, `actorName`, `changeType`, `fieldChanged`, `previousValue`, `updatedValue`, `reason`, and `changedAt`.
+Important entities include:
 
-### 3. Scheduling Algorithm
-`generateMonthlyRoster` and `generateOrganizationMonthlyRoster` (`lib/roster-engine.ts`) run deterministically:
-1. **Calendar & Window Resolution (`buildDayContexts`):** For every day of the requested month, validates IANA timezone and active scope flags, selects the unique active `WorkingRule`, resolves `Holiday` precedence and Sunday/holiday toggles, applies weekday-specific overrides, and converts local windows (including overnight shifts) to UTC.
-2. **Hard Constraint Filtering (`candidateFailure`):** Filters assigned candidates by active status, employment dates, active assignment dates, approved leaves/comp-offs (validating linked `USED` comp-off credits), fixed/alternate/rotational weekly offs, cross-scope overlapping shifts (`intervalsOverlap`), `minRestHoursBetweenShift`, per-scope weekly allocation cap (`weeklyCapacityHours * allocationPercentage / 100`), total weekly capacity across all brands/processes, and `maxConsecutiveWorkDays`.
-3. **Fairness & Deterministic Tie-Breaking:** Sorts eligible candidates by prior undesirable-shift load (weekends/holidays/overnight) normalized by effective capacity, overall monthly utilization ratio, total scheduled days, assignment role (`PRIMARY < SECONDARY < BACKUP`), and `employee.id`.
-4. **Cross-Scope Daily Coordination:** `generateOrganizationMonthlyRoster` iterates day 1..N while rotating scope priority daily so shared employees are balanced across scopes rather than consumed exclusively by alphabetically earlier brands.
+- Employee
+- Brand
+- Process
+- Pod
+- BrandProcess
+- EmployeeAssignment
+- WorkingRule
+- Holiday
+- WeeklyOffPattern
+- LeaveRequest
+- CompOff
+- Roster
+- RosterEntry
+- RosterChangeLog
 
-### 4. Mandatory Constraints vs. Preferences
-- **Mandatory Constraints (Hard Rules — never bypassed automatically, block `PUBLISHED` transition if violated in `analyzeRosterEntries`):** Active employee & active scope/rule, valid assignment & allocation limit (`<= 100%` overlap and weekly allocated hours), total weekly capacity hours, no overlapping shifts across all active/published rosters, `minRestHoursBetweenShift`, `maxConsecutiveWorkDays`, approved `LEAVE` / valid `COMP_OFF`, `WEEKLY_OFF`, closed `HOLIDAY` / non-operating day, shift timing within rule window & minimum `dailyWorkingHours`, and required `minStaffing` / `maxStaffing`.
-- **Preferences / Soft Ranking Criteria (Applied only among constraint-eligible candidates):** Fair rotation of undesirable shifts (weekends/holidays/overnight), balanced monthly utilization ratio against effective capacity, `PRIMARY -> SECONDARY -> BACKUP` role priority, backup candidate cross-process familiarity, and deterministic ID tie-breaking.
+Employee assignments connect employees to specific brand-process scopes.
 
-### 5. Dedicated vs. Shared Brand Handling
-- **`DEDICATED` Scopes (8 brands, 16 scopes):** Designed for dedicated specialist ownership per process (`maxHeadcount=1` on Cobalt, Drift, Ember, Fjord, Helios, Kestrel, Lumen; `maxHeadcount=2` on Aether Retail to allow primary + secondary coverage without reducing staffing requirements). Schedules within the same dedicated brand are staggered across non-overlapping days/processes so an employee split 50%/50% or 60%/40% fulfills both processes without same-day overlaps or rest violations.
-- **`SHARED` Scopes (2 brands — Meridian Banking and Vertex Commerce — 6 scopes):** Cross-trained employees (`EMP-013` Claire Dubois, `EMP-014` Rohan Kulkarni, `EMP-015` Maya Chen, `EMP-016` Victor Santos, `EMP-017` Ananya Verma) hold split percentages totaling up to 100% across brands/processes. Both the single-scope loader (`isExternalRosterEntry`) and organization coordinator (`generateOrganizationMonthlyRoster`) evaluate external scheduled shifts across all non-archived rosters so shared specialists never double-book or exceed total weekly capacity.
-
-### 6. Employee Unavailability Handling
-- **Weekly Offs:** Supports `FIXED`, `ALTERNATE`, and `ROTATIONAL` multi-week cycle patterns (`cycleWeeks` + `weekNumberInCycle` + `dayOfWeek`).
-- **Holidays:** `COMPANY_WIDE`, `BRAND`, and `BRAND_PROCESS` holidays; respected when `isMandatoryOff` is true or `WorkingRule.operatesOnPublicHolidays` is false.
-- **Leave & Comp-Off:** Approved `LeaveRequest` entries block conflicting shifts (half-day requests conservatively withhold the full shift with an explanatory marker note because sub-shift AM/PM leave times are not modeled); `COMP_OFF` requests must link to an eligible/approved/used `CompOff` credit within validity.
-- **Proactive Impact & Replacement:** `/simulator` (**Availability Impact Analysis & Backups**) calls `POST /api/change-management/impact` to preview affected brands, processes, broken saved shifts, before/after coverage, and ranked backups before committing a change.
-
-### 7. Conflict Resolution
-- **Detection & Classification:** `analyzeRosterEntries` flags 23 conflict types across 6 categories split into `CRITICAL` (blocks publishing), `WARNING`, and `INFO`.
-- **Root-Cause Grouping:** `groupOperationalConflicts` (`lib/roster-analytics.ts`) collapses repeated daily occurrences (such as multi-day shortages or missing-rule ranges) into actionable root-cause groups in `/conflicts`.
-- **Resolution Workflow:** Conflicts are resolved legitimately through (a) configuring valid Working Rules and assignments (as done for Aether Retail with `EMP-031` and `EMP-024`), (b) **Suggest Backup** (`/api/rosters/[id]/backup-suggestions`) ranking eligible replacements with capacity headroom, (c) manual shift edits/reassignment/addition/cancellation in **Drafts & Editor** (each auto-revalidating in-transaction), or (d) previewed **Controlled Regeneration** (`confirmRegeneration: true`). Never reduces `minStaffing` artificially.
-
-### 8. Sample Business Assumptions (All 22 Scopes & Aether Retail)
-- **Working Rules (22 / 22 Configured):**
-  - *Aether Retail (America/New_York):* Customer Support & Quality Assurance retain their existing Mon–Fri rules (`09:00–17:00`, Tue `09:00–15:00`, Sundays & public holidays off, `minStaffing=1`, `dailyWorkingHours=8h`/`6h` = `38h/wk` each).
-  - *Aether Retail Shortage Resolution:* Previously only `EMP-005 Priya Nair` (50% CS + 50% QA = `20h/wk` per scope) covered `38h/wk` demand per scope under `maxHeadcount=1`, capping coverage at 40% (`8/20` days). Resolved without relaxing `minStaffing=1` by raising `BrandProcess.maxHeadcount` to `2` on both Aether scopes and assigning existing reserve specialists `EMP-031 Ishita Chatterjee` (Customer Care Associate, 75% `SECONDARY` -> CS) and `EMP-024 Nikhil Joshi` (Quality Assurance Analyst, 75% `SECONDARY` -> QA), providing `50h/wk` combined capacity per process.
-  - *Remaining Dedicated Brands (14 scopes across Cobalt, Drift, Ember, Fjord, Helios, Kestrel, Lumen):* Process pairs within each brand operate staggered non-overlapping weekday schedules matched to their specialist's `50%/50%` or `60%/40%` weekly hours, preventing `minRestHoursBetweenShift=11` violations while demonstrating **Sundays + Public Holidays Off** (e.g., Cobalt, Fjord, Helios Compliance), **Sundays Off / Public Holidays Open** (e.g., Drift Data Entry, Ember CS, Helios Data Entry, Lumen CS), and **Public Holidays Off / Sundays Open** (Kestrel Data Entry).
-  - *Shared Brands (6 scopes across Meridian Banking and Vertex Commerce):* Include **365-Day Operations** (`operatesOnSundays=true`, `operatesOnPublicHolidays=true`, Mon–Sun `09:00–15:00` 6h/day) on `Meridian Banking — Customer Support` and `Vertex Commerce — Customer Support`, alongside distinct weekday cadence rules for Claims, Compliance, Reporting (Wed 6h matching `EMP-015 Maya Chen`'s 25% of 24h capacity), and Sales Operations (Mon/Tue/Thu covered by `EMP-017 Ananya Verma`, `EMP-016 Victor Santos`, and reserve `EMP-021 Tessa Van Berg`). Single-day shared contention gaps on `Meridian Banking — Compliance` (`2027-01-28`), `Meridian Banking — Customer Support` (`2027-01-26`), and `Vertex Commerce — Sales Operations` (`2027-01-05`) were resolved legitimately using existing Pod reserves (`EMP-018 David Kowalski` 25% `BACKUP` with `maxHeadcount=3`, `EMP-033 Fatima Zahra` 100% of 20h `BACKUP`, and `EMP-021 Tessa Van Berg` 25% `BACKUP`), bringing organization-wide Jan 2027 simulated coverage to **314/314 (100%, 0 critical conflicts)**.
-
-### Known Limitations
-1. **No Role-Based Authentication (RBAC):** User login, sessions, and RBAC are intentionally outside the current assessment scope. Approval/return/publish/leave actions accept an explicit active employee selector (`actorId` / `reviewedById`) written to `RosterChangeLog`; this does **not** enforce authenticated authorization and requires NextAuth/Supabase Auth + RBAC middleware before production deployment.
-2. **Half-Day Leaves / Weekly Offs:** Conservatively withhold the full shift with an explanatory note because sub-day shift split windows are not modeled.
-3. **Single-Organization Tenancy:** Assumes one operational organization per database instance.
+The system supports:
+- Dedicated and shared staffing models.
+- Effective-dated assignments.
+- Primary, secondary and backup roles.
+- Allocation percentages.
+- Employee availability.
+- Historical roster versions and audit records.
 
 ---
 
-## Local Setup Instructions
+## 6. Scheduling Algorithm
 
-### 1. Install Dependencies
+RosterIQ uses a custom deterministic scheduling engine.
+
+The generation process follows these steps:
+
+1. Resolve operating calendars and working rules for each brand-process scope.
+2. Identify required staffing for each operating day.
+3. Evaluate assigned employees and their availability.
+4. Apply mandatory constraints such as approved leave, weekly offs, shift overlaps, allocation limits and minimum rest periods.
+5. Coordinate employees working across multiple brands and processes.
+6. Rank eligible employees using workload and fairness criteria.
+7. Generate scheduled shifts.
+8. Validate the resulting roster and identify coverage gaps or conflicts.
+
+The engine prioritizes mandatory operational requirements over employee preferences.
+
+If staffing requirements cannot be satisfied, the system identifies the resulting coverage issues rather than silently reducing staffing requirements.
+
+---
+
+## 7. Sample Dataset
+
+The application uses realistic fictional operational data.
+
+| Metric | Dataset |
+|---|---:|
+| Employees | 36 |
+| Brands | 10 |
+| Processes | 7 |
+| Operational Pods | 4 |
+| Brand-Process Scopes | 22 |
+| Working Rules Configured | 22 |
+
+The dataset follows the assessment's approximate 80/20 staffing structure:
+
+- 8 dedicated brands.
+- 2 shared brands.
+
+It also demonstrates employees working across multiple brands and processes, including backup resource allocation.
+
+### January 2027 Scheduling Results
+
+| Metric | Result |
+|---|---:|
+| Required Shifts | 314 |
+| Scheduled Shifts | 314 |
+| Coverage | 100% |
+| Uncovered Shifts | 0 |
+| Pending Conflicts | 0 |
+| Missing Working Rules | 0 |
+
+These results represent the configured January 2027 sample dataset.
+
+---
+
+## 8. DataStraw Assessment Questions
+
+### Q1. How did you model employees, brands, processes, pods and their relationships?
+
+I used a relational database structure with separate models for employees, brands, processes, pods and brand-process scopes.
+
+EmployeeAssignment connects employees to specific brand-process scopes and supports primary, secondary and backup roles.
+
+This structure allows employees to work across multiple brands and processes while maintaining allocation limits and effective dates.
+
+### Q2. How does your system generate a roster and determine whether it satisfies the required constraints?
+
+The scheduling engine first resolves operating calendars and staffing requirements.
+
+It then evaluates employee assignments, availability, weekly offs, approved leaves, working hours, allocation percentages, shift overlaps and minimum rest periods.
+
+Eligible employees are selected using deterministic ranking and workload-balancing criteria.
+
+After generation, the roster is validated to identify coverage gaps and scheduling conflicts.
+
+### Q3. How did you handle single-resource brands versus brands with multiple employees?
+
+The system supports both dedicated and shared staffing models.
+
+Dedicated scopes prioritize their assigned specialists, while shared scopes coordinate employees across multiple brands and processes.
+
+Primary, secondary and backup assignments provide flexibility when the primary employee is unavailable or additional coverage is required.
+
+### Q4. What happens when an employee managing all processes for a brand becomes unavailable?
+
+The system evaluates the employee's availability and identifies affected roster entries, brands and processes.
+
+It provides an impact analysis, identifies resulting coverage gaps and suggests eligible backup employees.
+
+The operations manager can review the recommendations and make controlled roster changes.
+
+### Q5. How does your system handle conflicting requirements or insufficient staffing?
+
+The scheduling engine distinguishes mandatory constraints from preferences.
+
+Mandatory constraints include employee availability, approved leave, shift overlaps, capacity limits and required staffing.
+
+Conflicts are classified and displayed in the Conflict Center.
+
+Critical conflicts prevent roster publication until they are addressed.
+
+### Q6. Which parts did you automate and which did you leave under human control?
+
+I automated roster generation, employee eligibility checks, coverage validation, conflict detection, impact analysis, backup recommendations and reporting.
+
+Human control is retained for manual roster changes, review, approval, publication and confirmation of controlled regeneration.
+
+This approach combines scheduling automation with operational oversight.
+
+### Q7. If the company doubled its team and brand count, what would you change?
+
+I would prioritize scalability through background scheduling jobs, optimized database queries, better candidate indexing, caching and performance monitoring.
+
+I would also evaluate scheduling optimization strategies for larger and more complex resource-allocation scenarios.
+
+### Q8. If you had one additional week, what would you improve first?
+
+I would prioritize stronger automated integration and end-to-end testing, more comprehensive scheduling validation, improved change tracking and additional performance optimization.
+
+I would also consider authentication and role-based access control for a production deployment.
+
+---
+
+## 9. Local Setup Instructions
+
+### Prerequisites
+
+- Node.js and npm.
+- PostgreSQL or a Supabase PostgreSQL project.
+- Git.
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/Priyanka-Gholap/RosterIQ.git
+cd RosterIQ
+```
+
+### Install Dependencies
 
 ```bash
 npm install
 ```
 
-`postinstall` automatically runs `prisma generate` to emit the typed client into `generated/prisma/`.
+### Configure Environment Variables
 
-### 2. Configure Environment Variables
+Copy `.env.example` to `.env` and configure the database credentials.
 
-Copy `.env.example` to `.env` and set your PostgreSQL / Supabase credentials (never commit `.env`):
+Required variables:
 
-```bash
-cp .env.example .env
-```
+- `DATABASE_URL` — PostgreSQL transaction pooler connection.
+- `DIRECT_URL` — Direct PostgreSQL connection for Prisma CLI operations.
 
-- `DATABASE_URL`: Pooled runtime connection string (Supabase Transaction Pooler, port `6543`, `?pgbouncer=true`).
-- `DIRECT_URL`: Direct PostgreSQL connection string (port `5432`) used by Prisma 7 CLI migrations in `prisma7.config.ts`.
+Never commit actual database credentials.
 
-### 3. Database Migration & Sample Seed
+### Database Setup
 
 For a fresh database:
 
@@ -152,21 +352,39 @@ npx prisma migrate deploy --config=prisma7.config.ts
 npm run db:seed
 ```
 
-> **Note:** Do **not** run `db:seed` or destructive resets against a database with live operational drafts.
+Only seed a fresh development database. Do not run seeds or destructive database operations against live operational data.
 
-### 4. Run Locally
+### Start Development Server
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+Open:
+
+```text
+http://localhost:3000
+```
 
 ---
 
-## Verification & Testing
+## 10. Testing and Verification
 
-All automated tests run against isolated in-memory/synthetic fixtures and never write to live database drafts:
+The project includes automated tests covering:
+
+- Scheduling engine.
+- Governance and availability validation.
+- API validation.
+- Roster lifecycle.
+- Multi-view aggregation.
+- Conflict detection.
+- Fairness and backup recommendations.
+- Availability impact analysis.
+- Controlled regeneration.
+- Audit history.
+- CSV and Excel exports.
+
+Run the checks using:
 
 ```bash
 npx prisma validate --config=prisma7.config.ts
@@ -176,22 +394,44 @@ npm test
 npm run build
 ```
 
-Individual test suites:
-- `npm run test:governance` — Date, leave, weekly-off, holiday, and Comp-Off validators
-- `npm run test:governance-api` — Governance API route validation checks
-- `npm run test:roster` — Deterministic engine, overnight timezone shifts, cross-process capacity, lifecycle guards
-- `npm run test:phase6` — Multi-view aggregation, root-cause grouping, N/A coverage, CSV reports, What-If simulator
-- `npm run test:phase7-10` — Employee/assignment/working-rule validators, fairness, backup ranking, impact analysis, controlled regeneration diffing, audit serialization, and `.xlsx` workbook verification
+**Latest recorded verification:**
+- Production build successful.
+- TypeScript checks passed.
+- ESLint passed.
+- 54 automated tests passed.
 
 ---
 
-## Deployment (Vercel + Supabase)
+## 11. Deployment
 
-1. Provision a **Supabase PostgreSQL** project and obtain both the **Transaction Pooler** (`DATABASE_URL`, port `6543`) and **Direct Connection** (`DIRECT_URL`, port `5432`) strings.
-2. Apply migrations to Supabase from your CI or local terminal:
-   ```bash
-   npx prisma migrate deploy --config=prisma7.config.ts
-   ```
-3. Configure `DATABASE_URL` and `DIRECT_URL` in Vercel Project Environment Variables (Production & Preview).
-4. Vercel runs `npm install` (triggering `postinstall` -> `prisma generate`) and `npm run build` (`prisma generate && next build --webpack`).
-5. Ensure `.env` is excluded via `.gitignore` before pushing to GitHub.
+RosterIQ is deployed using:
+
+- **Application Hosting:** Vercel
+- **Database Hosting:** Supabase PostgreSQL
+
+Live application:
+
+https://roster-iq-two.vercel.app/
+
+The production deployment uses environment variables configured in Vercel. Database credentials are not included in the public repository.
+
+---
+
+## 12. Current Limitations
+
+- Role-based authentication is not implemented.
+- The application currently assumes one operational organization per database.
+- Half-day leave conservatively blocks the full shift because sub-shift scheduling is not modeled.
+- Human approval is required for important roster lifecycle operations.
+
+These limitations are documented to distinguish the current implementation from possible future enhancements.
+
+---
+
+## 13. Conclusion
+
+RosterIQ demonstrates how a workforce scheduling platform can coordinate employees, brands, processes and operational requirements through deterministic scheduling and centralized roster management.
+
+The application combines workforce administration, configurable working rules, monthly roster generation, conflict detection, availability impact analysis, backup recommendations, approval workflows and operational reporting.
+
+The primary objective is to ensure reliable staffing coverage while maintaining employee availability constraints, scheduling consistency and human oversight.
